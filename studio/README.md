@@ -10,6 +10,6 @@ The three.js scenes behind the images in the profile README. Each scene is a pag
 
 Run `npm ci` once first. You need Chrome and ffmpeg, and Python with Pillow for the desktop images. Without a graphics card, set `SWIFTSHADER=1`.
 
-The Contributions workflow redraws the contributions images every Monday and publishes them to the `live` branch. It can also be started by hand from the Actions tab.
+The Contributions workflow redraws the contributions images once a day, just after midnight in India, and publishes them to the `live` branch. It can also be started by hand from the Actions tab.
 
 The font is Geist, under the SIL Open Font License. See `media/geist-LICENSE.txt`.

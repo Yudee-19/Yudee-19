@@ -1,10 +1,10 @@
-# Redraws the contributions images every week from the public contributions page.
+# Redraws the contributions images once a day from the public contributions page.
 # The results go to the "live" branch, which holds only those four files in a single commit, so main never grows.
 name: Contributions
 
 on:
   schedule:
-    - cron: "37 3 * * 1"
+    - cron: "47 18 * * *" # 00:17 in India, just after the day ends
   workflow_dispatch:
 
 permissions: {}
