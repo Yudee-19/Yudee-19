@@ -1,0 +1,75 @@
+# Redraws the contributions images every week from the public contributions page.
+# The results go to the "live" branch, which holds only those four files in a single commit, so main never grows.
+name: Contributions
+
+on:
+  schedule:
+    - cron: "37 3 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: contributions
+  cancel-in-progress: false
+
+jobs:
+  draw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write # push the live branch
+      actions: write # keep this schedule enabled
+    defaults:
+      run:
+        shell: bash
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+
+      - name: Install
+        run: |
+          npm ci --ignore-scripts
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends ffmpeg
+
+      - name: Fetch the days
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node fetch-days.mjs "$GITHUB_REPOSITORY_OWNER"
+
+      # Draws and checks sizes, dimensions, transparency and frame count. Fails on any error.
+      - name: Draw and check
+        env:
+          SWIFTSHADER: "1"
+        run: bash record-activity.sh "$RUNNER_TEMP/live"
+
+      - name: Publish to the live branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/live"
+          test "$(ls -A | wc -l)" -eq 4
+          git init -q -b live
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add activity.webp activity-phone.webp activity-still.webp activity-phone-still.webp
+          git commit -qm "Contributions images, $(date -u +%F)"
+          git -c credential.helper= -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
+            push --force "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" live:live
+
+      # GitHub turns schedules off after 60 days without activity in the repository.
+      - name: Keep the schedule on
+        if: always()
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/contributions.yml/enable"

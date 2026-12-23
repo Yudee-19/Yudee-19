@@ -1,0 +1,4 @@
+# redrawn weekly and kept on the "live" branch
+assets/activity*.webp
+assets/.new/
+studio/render.lock

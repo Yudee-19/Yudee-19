@@ -1,0 +1,7 @@
+{
+  "name": "macropad-readme",
+  "private": true,
+  "type": "module",
+  "description": "Renders the images in the profile README",
+  "dependencies": { "puppeteer-core": "26.3.0", "three": "0.188.0" }
+}
